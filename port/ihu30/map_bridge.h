@@ -8,7 +8,12 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
+#if defined(_WIN32) && (defined(__arm__) || defined(__thumb__) || defined(_M_ARM))
+extern "C" void *memcpy(void *,const void *,size_t);
+extern "C" void *memset(void *,int,size_t);
+#else
 #include <string.h>
+#endif
 
 namespace ihu30map {
 constexpr unsigned Width=640, Height=480, Bytes=Width*Height*3/2;
