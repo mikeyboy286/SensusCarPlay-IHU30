@@ -100,7 +100,7 @@ def main():
     tc=aa.toolchain.Ihu(str(sdk),str(OUT))
     tc.imports('coredll',[str(sdk/'spec'/'coredll.spec'),str(AA/'ihu'/'coredll_auto.spec')])
     base=tc.cflags+['-I',str(AA/'ihu'/'libc'),'-I',str(AA/'core'),'-I',str(AA/'src')]
-    ff=base+aa.FF_FLAGS+['-mfpu=neon','-I',aa.FF_PORT,'-I',str(Path(aa.FF_PORT)/'libc'),'-I',aa.FF]
+    ff=tc.cflags+aa.FF_FLAGS+['-mfpu=neon','-I',aa.FF_PORT,'-I',str(Path(aa.FF_PORT)/'libc'),'-I',aa.FF]
     cxx=base+tc.cxxflags+['-std=c++17','-mfpu=neon','-I',str(PORT),'-I',str(ROOT/'src'),'-I',str(OUT),'-Wall','-Wextra']
     jobs=[(tc.cc+ff,Path(s)) for s in aa.ffmpeg_sources(True)]
     jobs += [(tc.cc+base+['-Wall','-Wextra'],AA/'src'/'clusterdec.c'),(tc.cxx+cxx,PORT/'cluster_backend.cpp'),(tc.cxx+cxx,OUT/'linkproof.cpp')]
