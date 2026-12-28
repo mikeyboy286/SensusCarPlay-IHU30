@@ -93,6 +93,12 @@ def main():
     OUT.mkdir(parents=True,exist_ok=True)
     fixture()
     (OUT/'linkproof.cpp').write_text(HARNESS.replace('static alignas(8)','alignas(8) static'))
+    # Reuse the pinned project's real stack-page preparation, without linking
+    # its Android Auto session, transport, graphics or device code.
+    session=(AA/'src'/'session.c').read_text(encoding='utf-8')
+    m=re.search(r'__attribute__\(\(noinline\)\) void touch_stack\(int pages\)\s*\{[^}]+\}',session)
+    assert m, 'pinned touch_stack implementation not found'
+    (OUT/'stack.c').write_text('/* SPDX-License-Identifier: GPL-3.0; from pinned AA+ src/session.c */\n'+m.group(0)+'\n')
     # Use the pinned decoder project's own documented build recipe and SDK.
     spec=importlib.util.spec_from_file_location('aa_build',AA/'build.py')
     aa=importlib.util.module_from_spec(spec);spec.loader.exec_module(aa)
@@ -103,7 +109,7 @@ def main():
     ff=tc.cflags+aa.FF_FLAGS+['-mfpu=neon','-I',aa.FF_PORT,'-I',str(Path(aa.FF_PORT)/'libc'),'-I',aa.FF]
     cxx=base+tc.cxxflags+['-std=c++17','-mfpu=neon','-I',str(PORT),'-I',str(ROOT/'src'),'-I',str(OUT),'-Wall','-Wextra']
     jobs=[(tc.cc+ff,Path(s)) for s in aa.ffmpeg_sources(True)]
-    jobs += [(tc.cc+base+['-Wall','-Wextra'],AA/'src'/'clusterdec.c'),(tc.cxx+cxx,PORT/'cluster_backend.cpp'),(tc.cxx+cxx,OUT/'linkproof.cpp')]
+    jobs += [(tc.cc+base+['-Wall','-Wextra'],AA/'src'/'clusterdec.c'),(tc.cxx+cxx,PORT/'cluster_backend.cpp'),(tc.cxx+cxx,OUT/'linkproof.cpp'),(tc.cc+base,OUT/'stack.c')]
     def compile_one(item):
         i,(cmd,src)=item
         obj=OUT/('%03d-%s.o'%(i,src.stem))
