@@ -1,0 +1,38 @@
+name: IHU 3.0 native CarPlay map decoder link (not installable)
+on:
+  push:
+    branches: [ihu30-map-port]
+    paths:
+      - 'port/ihu30/**'
+      - '.github/workflows/ihu30-native-link.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  link:
+    if: github.ref_name == 'ihu30-map-port'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: aaayd/SensusAndroidAutoPlus
+          ref: 93e9860196d650f248c2351cb865b2ebbd9f1fd3
+          path: native-aa
+          submodules: recursive
+          persist-credentials: false
+      - name: Compile real CarPlay queue and native AA+ decoder
+        run: |
+          python3 -m pip install --target /tmp/ihu30-link-deps ziglang imageio-ffmpeg==0.6.0
+          PYTHONPATH=/tmp/ihu30-link-deps python3 port/ihu30/build_native_map.py native-aa
+      - name: Verify native link proof, not a Homebrew app
+        run: |
+          test -s build/ihu30-map-linkproof/Ihu30CarPlayMapLinkProof.exe
+          test ! -e build/ihu30-map-linkproof/ManifestFile.ini
+          cat build/ihu30-map-linkproof/LINK.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cortex-a9-link-proof-not-vehicle-installable
+          path: build/ihu30-map-linkproof/LINK.txt
+          if-no-files-found: error
