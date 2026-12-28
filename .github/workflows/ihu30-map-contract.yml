@@ -1,0 +1,23 @@
+name: IHU 3.0 map bridge host contract (no vehicle package)
+on:
+  push:
+    branches: [ihu30-map-port]
+    paths:
+      - 'port/ihu30/**'
+      - '.github/workflows/ihu30-map-contract.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    if: github.ref_name == 'ihu30-map-port'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile isolated stream and RAM-only pixel handoff
+        run: |
+          printf '#define IHU30_MAP_BRIDGE_SELFTEST\n#include "port/ihu30/map_bridge.h"\n' > /tmp/ihu30-map-test.cpp
+          g++ -std=c++17 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -g -O1 -I. /tmp/ihu30-map-test.cpp -o /tmp/ihu30-map-test
+      - name: Verify secondary-stream queue, frame bounds, NV12 conversion and stop
+        run: /tmp/ihu30-map-test
